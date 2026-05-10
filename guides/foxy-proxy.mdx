@@ -1,0 +1,101 @@
+---
+title: "Use FoxyProxy to route browser traffic through the tweaker"
+description: "Use FoxyProxy to selectively route only your browser's AI traffic through the local proxy, leaving the rest of your system network unaffected."
+---
+
+When AI Leaks Tweaker's proxy is running on `127.0.0.1:8000`, your browser needs to send its requests through that address so mitmproxy can intercept and modify them. You can do this system-wide by changing your OS network settings, but that routes all traffic — including unrelated apps — through the proxy. FoxyProxy is a browser extension that gives you finer control: you point only your browser at the proxy, and you can toggle it on or off with a single click from the toolbar.
+
+## System-wide proxy vs. FoxyProxy
+
+| Approach | What it affects | When to use it |
+|---|---|---|
+| OS proxy settings | All network traffic on the machine | When you need to intercept traffic from apps other than the browser |
+| FoxyProxy | Browser requests only | When you only need to intercept Gemini, Copilot, or similar web traffic |
+
+FoxyProxy is the approach recommended in the AI Leaks Tweaker README because it is quicker to toggle and does not affect other applications.
+
+## Installing FoxyProxy
+
+<Tabs>
+  <Tab title="Firefox">
+    <Steps>
+      <Step title="Open the Firefox Add-ons page">
+        Navigate to [addons.mozilla.org](https://addons.mozilla.org) and search for **FoxyProxy Standard**, or go directly to the FoxyProxy Standard listing.
+      </Step>
+      <Step title="Add to Firefox">
+        Click **Add to Firefox**, then confirm the permissions prompt. The FoxyProxy icon appears in your browser toolbar.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="Chrome">
+    <Steps>
+      <Step title="Open the Chrome Web Store">
+        Navigate to the Chrome Web Store and search for **FoxyProxy Basic**, or go directly to the FoxyProxy Basic listing.
+      </Step>
+      <Step title="Add to Chrome">
+        Click **Add to Chrome**, then confirm the permissions dialog. The FoxyProxy icon appears in your browser toolbar.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Configuring FoxyProxy
+
+After installing the extension, you need to add a proxy entry that points to the local mitmproxy instance.
+
+<Steps>
+  <Step title="Open FoxyProxy options">
+    Click the FoxyProxy icon in your browser toolbar, then click **Options** (or **Manage**) to open the settings page.
+  </Step>
+  <Step title="Add a new proxy">
+    Click **Add New Proxy** (Firefox) or **Add** (Chrome).
+  </Step>
+  <Step title="Set the host and port">
+    Fill in the proxy details:
+
+    | Field | Value |
+    |---|---|
+    | Host or IP Address | `127.0.0.1` |
+    | Port | `8000` |
+    | Proxy Type | HTTP |
+
+    You can optionally set a **Title** such as `AI Leaks Tweaker` to identify the entry in the list.
+  </Step>
+  <Step title="Save the proxy entry">
+    Click **Save** to store the configuration.
+  </Step>
+</Steps>
+
+<Note>
+  Port `8000` is the default port used by the AI Leaks Tweaker start command (`mitmdump -s proxy.py -p 8000`). If you changed the port in the **Start Command** field on the Proxy tab, use that port here instead.
+</Note>
+
+## Enabling and disabling the proxy
+
+Once configured, you control the proxy from the FoxyProxy toolbar icon without touching the options page.
+
+<Steps>
+  <Step title="Enable the proxy">
+    Click the FoxyProxy icon in the toolbar. Select the **AI Leaks Tweaker** entry (or whichever title you gave the proxy). FoxyProxy will now route all browser requests through `127.0.0.1:8000`.
+  </Step>
+  <Step title="Verify the proxy is working">
+    Make sure the AI Leaks Tweaker proxy is running (the Proxy tab should show **Stop Proxy**). Navigate to any HTTPS page. If the CA certificate is installed correctly, the page loads normally and the proxy log shows the intercepted requests.
+  </Step>
+  <Step title="Disable the proxy">
+    Click the FoxyProxy icon again and select **Disable FoxyProxy** (or **Direct**). Your browser returns to its normal network path immediately.
+  </Step>
+</Steps>
+
+<Tip>
+  Enable FoxyProxy only while actively testing flags. Leaving all browser traffic routed through mitmproxy can slow down browsing and may cause issues on sites that detect proxy usage.
+</Tip>
+
+## Troubleshooting FoxyProxy
+
+If HTTPS pages fail to load with a certificate error after enabling FoxyProxy, the mitmproxy CA certificate has not been installed in your browser's or OS's certificate store. See the [CA certificate section in the proxy setup guide](/proxy-setup#install-the-ca-certificate) for instructions on installing the certificate.
+
+If pages time out or refuse to connect, confirm that:
+
+1. The AI Leaks Tweaker proxy is running — check the Proxy tab in the application.
+2. The host and port in FoxyProxy match the start command (default `127.0.0.1` and `8000`).
+3. No firewall or security software is blocking connections to `127.0.0.1:8000`.

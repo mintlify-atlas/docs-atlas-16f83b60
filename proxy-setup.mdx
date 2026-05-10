@@ -1,0 +1,129 @@
+---
+title: "Configure the mitmproxy backend for traffic interception"
+description: "Learn how to start the local mitmproxy instance, install the CA certificate, and configure your system proxy to route AI traffic through AI Leaks Tweaker."
+---
+
+AI Leaks Tweaker intercepts HTTPS traffic by running a local [mitmproxy](https://mitmproxy.org/) instance on port 8000. For this to work, your browser or operating system must be told to route traffic through the proxy, and you must install mitmproxy's CA certificate so the tool can decrypt and modify encrypted responses. This page walks through every step.
+
+## Start the proxy
+
+The GUI manages the mitmproxy process for you. Under the hood it runs:
+
+```bash
+mitmdump -s proxy.py -p 8000
+```
+
+<Steps>
+  <Step title="Open the Proxy tab">
+    Launch AI Leaks Tweaker (`run.bat` on Windows, `./run.sh` on macOS/Linux), then click the **Proxy** tab in the main window.
+  </Step>
+
+  <Step title="Click Start Proxy">
+    Click the **Start Proxy** button. AI Leaks Tweaker starts `mitmdump` in the background with the `proxy.py` addon script listening on port **8000**.
+  </Step>
+
+  <Step title="Confirm the proxy is running">
+    The real-time log viewer in the Proxy tab shows output from the proxy process. You should see log lines appear as traffic is intercepted. If you see an error, check that `mitmdump` is installed and available on your `PATH` (`pipx install mitmproxy`).
+  </Step>
+</Steps>
+
+<Note>
+  The Proxy tab includes a **custom start command** field in its settings. You can override the default `mitmdump` command there if you need extra mitmproxy options (such as `--ssl-insecure` or `--listen-host`).
+</Note>
+
+## Install the CA certificate
+
+mitmproxy uses a custom root certificate to decrypt HTTPS traffic. You must install this certificate as a trusted root authority on your system before the proxy can modify AI responses.
+
+<Warning>
+  Installing a CA certificate grants that certificate the authority to sign any TLS certificate your device trusts. Only install the mitmproxy certificate on devices you control, and remove it if you stop using AI Leaks Tweaker.
+</Warning>
+
+<Steps>
+  <Step title="Start the proxy (if not already running)">
+    The CA certificate is only served by mitmproxy while it is running. Make sure you have completed the steps above and the proxy is active.
+  </Step>
+
+  <Step title="Install the certificate">
+    Choose one of the two methods below:
+
+    **Easy method (recommended):** In the Proxy tab, click **Open mitm.it to Get CA Certificate**. This opens `http://mitm.it` in your browser — a special page served by the running mitmproxy instance. Select your operating system and follow the on-screen download and installation instructions.
+
+    **Manual method:** If the button does not work, locate the certificate file directly:
+
+    <Tabs>
+      <Tab title="macOS / Linux">
+        The certificate is at:
+
+        ```bash
+        ~/.mitmproxy/mitmproxy-ca-cert.pem
+        ```
+
+        On macOS, double-click the file and add it to your **System** keychain, then open Keychain Access, find the **mitmproxy** certificate, and set it to **Always Trust** under TLS.
+      </Tab>
+      <Tab title="Windows">
+        The certificate is at:
+
+        ```
+        C:\Users\YourUsername\.mitmproxy\mitmproxy-ca-cert.pem
+        ```
+
+        To install it:
+        1. Double-click the `.pem` file.
+        2. Click **Install Certificate...** and choose **Current User**.
+        3. Select **Place all certificates in the following store**.
+        4. Click **Browse** and select **Trusted Root Certification Authorities**.
+        5. Click **OK**, then **Finish**.
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Configure your system proxy
+
+After the certificate is installed, point your OS network settings (or your browser) to the local proxy.
+
+<Tabs>
+  <Tab title="Windows">
+    <Steps>
+      <Step title="Open proxy settings">
+        Go to **Settings > Network & Internet > Proxy**.
+      </Step>
+      <Step title="Enable the manual proxy">
+        Under **Manual proxy setup**, turn on **Use a proxy server**.
+      </Step>
+      <Step title="Enter the proxy address">
+        Set **Address** to `127.0.0.1` and **Port** to `8000`, then click **Save**.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="macOS">
+    <Steps>
+      <Step title="Open Network preferences">
+        Go to **System Preferences > Network**, select your active network interface, then click **Advanced > Proxies**.
+      </Step>
+      <Step title="Enable HTTP and HTTPS proxies">
+        Check both **Web Proxy (HTTP)** and **Secure Web Proxy (HTTPS)**.
+      </Step>
+      <Step title="Enter the proxy address">
+        Set the server to `127.0.0.1` and port to `8000` for both proxy types, then click **OK** and **Apply**.
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+<Tip>
+  For more granular control, use a browser extension such as **FoxyProxy** instead of a system-wide proxy. Configure it with host `127.0.0.1` and port `8000`, then toggle it from your browser toolbar only when you want to use the tweaker. This leaves the rest of your system's network traffic unaffected.
+</Tip>
+
+## Monitor traffic in real time
+
+The **Proxy tab** in AI Leaks Tweaker includes a live log viewer that displays output from the `mitmdump` process as it runs. Each intercepted and modified request is logged with a `[TERMINAL_LOG]` prefix — for example:
+
+```
+[TERMINAL_LOG] Modified Gemini ctor for flags: exact=[12345], ranges=[]
+[TERMINAL_LOG] Injected 3 new Copilot flags.
+[TERMINAL_LOG] proxy.py: Reloaded rules.json.
+```
+
+Use this view to confirm that the proxy is intercepting requests for the AI services you have configured in the tweaker tabs.

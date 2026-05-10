@@ -1,0 +1,67 @@
+{
+  "projectType": "general",
+  "projectName": "AI Leaks Tweaker",
+  "projectDescription": "A Python desktop application with a GUI that uses mitmproxy to intercept and modify network requests for AI web apps, enabling unreleased feature flags for Gemini, Copilot, Google Labs, and Grok.",
+  "theme": "almond",
+  "primaryColor": "#848484",
+  "lightColor": "#0e0e0e",
+  "darkColor": "#d3d3d3",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "proxy-setup"
+            ]
+          },
+          {
+            "group": "AI Tweakers",
+            "pages": [
+              "tweakers/gemini",
+              "tweakers/copilot",
+              "tweakers/google-labs",
+              "tweakers/grok"
+            ]
+          },
+          {
+            "group": "Profiles & Settings",
+            "pages": [
+              "profiles",
+              "settings"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/binary-search",
+              "guides/foxy-proxy",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Profile management with import/export support",
+    "Gemini feature flag injection via mitmproxy script modification",
+    "Copilot feature flag and allowBeta toggle via API response modification",
+    "Google Labs MusicFX link replacement and notFound bypass",
+    "Grok server configuration JSON manipulation and subscription spoofing",
+    "Live proxy control with real-time log viewer",
+    "Binary search tool for discovering Gemini feature flags",
+    "System tray support and OS startup integration"
+  ],
+  "publicApiSurface": [
+    "AITweaker mitmproxy addon (proxy.py)",
+    "rules.json — runtime configuration consumed by the proxy backend",
+    "profiles.json — persistent user profiles and settings storage",
+    "grok_config.json — extracted Grok server configuration template",
+    "App GUI tabs: Proxy, Gemini, Copilot, Google Labs, Grok, Settings"
+  ]
+}

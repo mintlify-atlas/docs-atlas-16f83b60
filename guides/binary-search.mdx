@@ -1,0 +1,163 @@
+---
+title: "Discover hidden Gemini feature flags with binary search"
+description: "Use AI Leaks Tweaker's built-in binary search window to systematically narrow down which integer flag ID enables a specific unreleased Gemini feature."
+---
+
+Gemini feature flags are identified by large integers — there are potentially hundreds of thousands of them. The binary search tool in AI Leaks Tweaker lets you narrow down which specific integer ID activates a feature you have observed, without manually testing flags one at a time. It works by repeatedly halving the candidate range until only one flag remains.
+
+## How binary search works for flag discovery
+
+When you suspect a feature lives somewhere in a range like `45428766–45999999`, it would take an impractical number of individual tests to find it. Binary search solves this by:
+
+1. Enabling the entire range at once and confirming the feature appears.
+2. Splitting the range in half and enabling only the lower half.
+3. If the feature still appears, discarding the upper half; if not, discarding the lower half.
+4. Repeating until the range collapses to a single flag ID.
+
+Each round halves the search space, so a range of ~500,000 IDs can be narrowed to one flag in roughly 19 steps.
+
+## Opening the binary search tool
+
+The binary search tool is a separate window launched from the Gemini tab.
+
+<Steps>
+  <Step title="Go to the Gemini tab">
+    Open AI Leaks Tweaker and click the **Gemini** tab at the top of the window.
+  </Step>
+  <Step title="Open the Flags sub-tab">
+    Inside the Gemini tab, select the **Flags** sub-tab.
+  </Step>
+  <Step title="Click Binary Search for Flag">
+    Click the **Binary Search for Flag** button. A new window titled "Gemini Flag Binary Search" opens and stays on top of the main window.
+  </Step>
+</Steps>
+
+## Running a search
+
+<Steps>
+  <Step title="Enter a starting range">
+    In the **Min Flag ID** and **Max Flag ID** fields, enter the integer boundaries of your initial search range. The tool defaults to `45428766` and `45999999` — a broad range known to contain active Gemini experiments.
+
+    ```text
+    Min Flag ID: 45428766
+    Max Flag ID: 45999999
+    ```
+
+    <Tip>
+      Start with a wide range. You can always narrow it in a later session once you have confirmed which thousand-ID band the flag is in.
+    </Tip>
+  </Step>
+  <Step title="Optionally keep your existing flags enabled">
+    Check **Keep current flags enabled** if you need your previously saved flags to remain active during the search. This is useful when the feature you are looking for only appears in combination with another flag.
+  </Step>
+  <Step title="Click Start Search">
+    Click **Start Search**. The tool immediately enables the entire range in `rules.json` and waits for the Gemini JS bundle to be intercepted by the proxy. The status area shows:
+
+    ```text
+    Testing initial range: 45428766-45999999
+    Waiting for Gemini script load...
+    ```
+
+    <Note>
+      The proxy must be running for the tool to detect the script load. Start it from the **Proxy** tab before opening the binary search window.
+    </Note>
+  </Step>
+  <Step title="Reload Gemini in your browser">
+    Switch to your browser and do a hard refresh on `gemini.google.com` with **Ctrl+Shift+R** (Windows/Linux) or **Cmd+Shift+R** (macOS). This forces the page to re-fetch the JS bundle, which the proxy will intercept and modify.
+
+    Once the proxy logs `Modified Gemini script`, the **Yes** and **No** buttons become active.
+  </Step>
+  <Step title="Answer — is the feature present?">
+    Look for the target feature in Gemini. Then click **Yes** or **No** in the binary search window.
+
+    - **Yes** — the tool narrows to the lower half of the current range and loads it automatically.
+    - **No** — the tool discards the lower half and moves to the upper half.
+
+    Repeat the hard-refresh-and-answer cycle for each step.
+  </Step>
+  <Step title="Verify and copy the result">
+    When the range collapses to a single integer, the tool enters verification mode and enables just that one flag. If you confirm the feature is still present, the status shows:
+
+    ```text
+    Flag confirmed: 45732101
+    ```
+
+    Click **Copy Flag ID** to copy it to your clipboard, then add it to your Gemini flags list normally.
+  </Step>
+</Steps>
+
+<Warning>
+  If you answer **No** during the verification step, the tool reports that verification failed and resets. This can happen if the feature requires multiple flags to be active simultaneously. Try re-running the search with **Keep current flags enabled** checked.
+</Warning>
+
+## Adding a range without binary search
+
+If you already have a promising range but do not need to pin down the exact flag, you can add the range directly from the Flags tab using the **Add Range** fields.
+
+<Steps>
+  <Step title="Enter start and end values">
+    Fill in the **Start of range** and **End of range** fields in the Flags tab. Both must be positive integers and start must be less than end.
+
+    ```text
+    Start of range: 45700000
+    End of range:   45800000
+    ```
+  </Step>
+  <Step title="Click Add Range">
+    Click **Add Range**. The range appears in the flags list in the format `45700000-45800000`.
+  </Step>
+  <Step title="Save and test">
+    Click **Save Gemini Changes**, then hard-refresh Gemini. The proxy logs `Modified Gemini ctor` when the range has been injected into the script.
+  </Step>
+</Steps>
+
+## Managing flags and ranges
+
+Each flag or range in the list has a toggle switch and a notes field.
+
+| Control | Purpose |
+|---|---|
+| Toggle switch | Enable or disable a flag/range without deleting it. Click **Save Gemini Changes** to persist. |
+| Notes field | Free-text label (e.g. `"deep research variant"`) to remember what a range does. Saved with the profile. |
+| X button | Permanently removes the flag or range from the list. |
+
+<Tip>
+  Use the search box at the top of the Flags tab to filter by flag ID or note text. This is helpful when you have accumulated many ranges across multiple search sessions.
+</Tip>
+
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion title="The Yes/No buttons never become active after I refresh the page.">
+    The buttons activate only when the proxy logs `Modified Gemini script`. Check that:
+
+    1. The proxy is running (Proxy tab shows **Stop Proxy**).
+    2. Your browser traffic is routed through the proxy (system proxy or FoxyProxy is configured to `127.0.0.1:8000`).
+    3. The CA certificate is installed — without it, HTTPS interception fails silently in the browser.
+    4. You performed a hard refresh (**Ctrl+Shift+R**), not a normal reload.
+  </Accordion>
+  <Accordion title="The log shows '[WARN] ctor method not found'. What does that mean?">
+    The proxy modifies Gemini's JavaScript by locating the pattern:
+
+    ```javascript
+    ctor(a){return typeof a==="boolean"?a:this.defaultValue}
+    ```
+
+    If Google updates the Gemini JS bundle and this pattern changes, the proxy logs:
+
+    ```text
+    [WARN] ctor method not found in <url>
+    ```
+
+    In that case, flags will not be injected even if the proxy is intercepting the request. Check the project repository for an updated `proxy.py`.
+  </Accordion>
+  <Accordion title="How do I resume a search in a later session?">
+    The binary search window does not persist its state between sessions. However, because the search narrows the range with each step, you can note the last tested range from the status label before closing, then re-enter it as the starting range in a new session.
+  </Accordion>
+  <Accordion title="Can I use ranges and exact flag IDs at the same time?">
+    Yes. The flags list supports both formats simultaneously. Ranges are written as `start-end` (e.g. `45700000-45800000`) and exact IDs are plain integers (e.g. `45732101`). The proxy handles both in the same injection.
+  </Accordion>
+  <Accordion title="Clicking 'Start Search' clears all my existing flags. How do I prevent that?">
+    Enable the **Keep current flags enabled** checkbox before clicking **Start Search**. When checked, the tool adds the test range on top of your existing enabled flags instead of replacing them. Your original flags are always restored when the search completes or is reset.
+  </Accordion>
+</AccordionGroup>

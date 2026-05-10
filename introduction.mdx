@@ -1,0 +1,53 @@
+---
+title: "AI Leaks Tweaker: Enable unreleased AI features"
+description: "AI Leaks Tweaker intercepts AI web traffic via a local mitmproxy instance to inject hidden feature flags for Gemini, Copilot, Google Labs, and Grok."
+---
+
+AI Leaks Tweaker is a desktop application that sits between your browser and AI services, intercepting and modifying network traffic in real time. By injecting feature flags into responses from Google Gemini, Microsoft Copilot, Google Labs, and xAI Grok, it lets you enable unreleased features before they officially roll out.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install dependencies and set up AI Leaks Tweaker on Windows, macOS, or Linux
+  </Card>
+  <Card title="Proxy setup" icon="network-wired" href="/proxy-setup">
+    Configure mitmproxy and your system to route AI traffic through the tweaker
+  </Card>
+  <Card title="AI Tweakers" icon="sliders" href="/tweakers/gemini">
+    Explore what you can unlock for Gemini, Copilot, Google Labs, and Grok
+  </Card>
+  <Card title="Profiles" icon="user" href="/profiles">
+    Save, switch, import, and export named configuration profiles
+  </Card>
+</CardGroup>
+
+## How it works
+
+AI Leaks Tweaker runs a local [mitmproxy](https://mitmproxy.org/) instance on port 8000. When you route your browser traffic through this proxy, the `proxy.py` addon script intercepts responses from supported AI services and modifies them on the fly — injecting feature flags, toggling beta access, and replacing configuration JSON — before the browser renders them.
+
+<Steps>
+  <Step title="Install prerequisites">
+    Install Python 3.8+, `pip`, and `mitmproxy`. Run the setup script for your OS.
+  </Step>
+  <Step title="Launch the GUI">
+    Run `run.bat` (Windows) or `./run.sh` (macOS/Linux) to open the AI Leaks Tweaker interface.
+  </Step>
+  <Step title="Start the proxy and install the CA certificate">
+    Click **Start Proxy** in the Proxy tab, then visit `mitm.it` to install the mitmproxy CA certificate so HTTPS traffic can be decrypted.
+  </Step>
+  <Step title="Route your browser traffic">
+    Point your OS or browser proxy settings to `127.0.0.1:8000`, then visit your AI service of choice.
+  </Step>
+</Steps>
+
+## Supported AI services
+
+| Service | What you can modify |
+|---|---|
+| **Google Gemini** | Integer-based feature flags injected into JS bundles |
+| **Microsoft Copilot** | String feature flags and `allowBeta` toggle via API responses |
+| **Google Labs** | MusicFX link replacement and `notFound` error bypass |
+| **xAI Grok** | Full server config JSON replacement and subscription spoofing |
+
+<Note>
+  AI Leaks Tweaker requires installing a custom CA certificate from mitmproxy. See the [proxy setup guide](/proxy-setup) for full instructions.
+</Note>
